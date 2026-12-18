@@ -20,6 +20,7 @@ button{padding:12px 25px;background:#f5c518;color:#000;border:none;border-radius
 <input id="password" type="password" placeholder="كلمة السر">
 <br><button onclick="login()">دخول</button>
 <button onclick="register()">تسجيل جديد</button>
+<button onclick="resetPassword()">نسيت كلمة المرور؟</button>
 <p id="msg"></p>
 </div>
 <div id="studentBox" class="hidden">
@@ -37,12 +38,17 @@ button{padding:12px 25px;background:#f5c518;color:#000;border:none;border-radius
 <div id="adminCourses"></div>
 <h3>الطلاب المسجلين</h3>
 <div id="studentsList"></div>
+<h3>الطلاب المسموح لهم</h3>
+<input id="inviteEmail" placeholder="إيميل الطالب">
+<button onclick="addInvite()">السماح بالدخول</button>
+<p id="inviteMsg"></p>
+<div id="invitesList"></div>
 <button onclick="logout()">خروج</button>
 </div>
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js";
-import { getAuth, createUserWithEmailAndPassword, signInWithEmailAndPassword, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js";
-import { getFirestore, collection, addDoc, getDocs, deleteDoc, doc, setDoc } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
+import { getAuth, createUserWithEmailAndPassword, signInWithEmailAndPassword, signOut, onAuthStateChanged, sendPasswordResetEmail } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js";
+import { getFirestore, collection, addDoc, getDocs, getDoc, deleteDoc, doc, setDoc } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
 import { initializeAppCheck, ReCaptchaEnterpriseProvider } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-app-check.js";
 
 const firebaseConfig = {
@@ -66,8 +72,8 @@ const ADMIN_EMAIL = "just.syrian99@gmail.com";
 
 window.register = async () => {
   try{
-    const u = await createUserWithEmailAndPassword(auth, email.value, password.value);
-    await setDoc(doc(db,"students",u.user.uid),{email:email.value, created:new Date().toLocaleString()});
+    await createUserWithEmailAndPassword(auth, email.value, password.value);
+
     document.getElementById("msg").innerText="تم التسجيل بنجاح ✅";
   }catch(e){ document.getElementById("msg").innerText=e.message; }
 }
@@ -99,15 +105,55 @@ async function loadStudents(){
   document.getElementById("studentsList").innerHTML=h||"لا يوجد طلاب";
 }
 window.delStudent = async (id) => { await deleteDoc(doc(db,"students",id)); loadStudents(); }
-onAuthStateChanged(auth, (user)=>{
+window.resetPassword=async()=>{
+const emailValue=document.getElementById("email").value.trim();
+  if(!emailValue){document.getElementById("msg").innerText="أدخل الإيميل أولًا";return;}
+  try{await sendPasswordResetEmail(auth,emailValue);}catch(e){}
+  document.getElementById("msg").innerText="إذا كان هذا البريد مسجلًا، فسيصلك رابط لاستعادة كلمة المرور.";
+}
+  window.addInvite=async()=>{
+    const email=document.getElementById("inviteEmail").value.trim().toLowerCase();
+    if(!email.includes("@")||!email.includes(".")){document.getElementById("inviteMsg").innerText="أدخل إيميلًا صحيحًا";return;}
+    try{
+      await setDoc(doc(db,"invites",email),{email:email,added:new Date().toLocaleString()});
+      document.getElementById("inviteEmail").value="";
+      document.getElementById("inviteMsg").innerText="✅ تمت إضافة الطالب إلى المسموح لهم";
+      loadInvites();
+    }catch(e){document.getElementById("inviteMsg").innerText=e.message;}
+  }
+    async function loadInvites(){
+      const snap=await getDocs(collection(db,"invites"));
+      let h="";
+      snap.forEach(d=>{h+='<div class="card">'+d.data().email+' <button onclick="delInvite(\''+d.id+'\')">حذف</button></div>';});
+      document.getElementById("invitesList").innerHTML=h||"لا يوجد طلاب مسموح لهم بعد";
+    }
+  window.delInvite=async(id)=>{await deleteDoc(doc(db,"invites",id));loadInvites();}
+    onAuthStateChanged(auth,async (user)=>{
   if(!user) return;
   document.getElementById("authBox").classList.add("hidden");
-  loadCourses();
+
   if(user.email===ADMIN_EMAIL){
     document.getElementById("adminBox").classList.remove("hidden");
     loadStudents();
+    loadCourses();
+    loadInvites();
   } else {
+    const studentRef=doc(db,"students",user.uid);
+    let snap=null;
+    try{snap=await getDoc(studentRef);}catch(e){}
+    if(!snap||!snap.exists()){
+      try{
+        await setDoc(studentRef,{email:user.email,created:new Date().toLocaleString()});
+      }catch(e){
+        document.getElementById("authBox").classList.remove("hidden");
+        document.getElementById("msg").innerText="هذا البريد غير مسجل في قائمة الطلاب المسموح لهم. تواصل مع إدارة الأكاديمية للسماح لك بالدخول.";
+        await signOut(auth);
+        return;
+      }
+    }
+    
     document.getElementById("studentBox").classList.remove("hidden");
+    loadCourses();
   }
 });
 </script>
