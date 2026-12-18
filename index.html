@@ -148,7 +148,9 @@ async function loadCourses(){
   try{
     
   const snap = await getDocsFromServer(collection(db,"courses"));
+    let dg="size:"+snap.size;try{const g=await getDoc(doc(db,"courses","gTqL5vegK36Hc4fvJkDs"));dg+=" get:"+(g.exists()?1:0);}catch(e2){dg+=" getErr:"+e2.code;}
     let html=""; let adminHtml=""; window._courses={};
+    html="<p>"+dg+"</p>";
   snap.forEach(d=>{
     const c=d.data();
     window._courses[d.id]=c;
