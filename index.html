@@ -5,7 +5,22 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>أكاديمية عمر</title>
 <style>
-body{font-family:Arial;background:#111;color:#fff;text-align:center;padding:20px}
+*{box-sizing:border-box}
+  body{font-family:'Segoe UI',Tahoma,Arial,sans-serif;background:radial-gradient(1000px 600px at 50% -10%,#1e293b,#020617 70%);color:#e2e8f0;text-align:center;padding:20px;margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center}
+  #authBox{background:rgba(15,23,42,.85);border:1px solid rgba(245,197,66,.25);border-radius:22px;padding:42px 36px;max-width:420px;width:100%;box-shadow:0 30px 70px rgba(0,0,0,.55)}
+  .logo{width:76px;height:76px;border:2px solid #f5c542;background:rgba(245,197,66,.08);border-radius:50%;display:flex;align-items:center;justify-content:center;margin:0 auto 18px;font-size:34px}
+  #authBox h1{font-size:28px;color:#f8fafc;margin:0 0 8px}.gold{color:#f5c542}
+  .subtitle{color:#94a3b8;font-size:15px;margin:0 0 26px}
+  #authBox label{display:block;text-align:right;font-weight:bold;color:#cbd5e1;font-size:14px;margin:14px 0 6px}
+  #authBox input{width:100%;background:#0b1220;border:1.5px solid #334155;border-radius:12px;padding:13px 15px;font-size:16px;color:#f1f5f9;direction:ltr;text-align:left;outline:none;margin:0}
+  #authBox input:focus{border-color:#f5c542;box-shadow:0 0 0 4px rgba(245,197,66,.15)}
+  .mainBtn{width:100%;background:linear-gradient(135deg,#f5c542,#d97706);color:#1c1206;font-weight:bold;font-size:17px;border:none;border-radius:12px;padding:14px;box-shadow:0 12px 26px rgba(217,119,6,.35);cursor:pointer;margin-top:20px}
+  .linkBtn{background:none;border:none;color:#f5c542;font-weight:bold;cursor:pointer;font-size:15px;padding:6px}
+  #msg{color:#fca5a5;font-size:14px;min-height:20px;margin:14px 0 0}
+  .toggle{border-top:1px solid #1e293b;margin-top:20px;padding-top:16px;color:#94a3b8;font-size:14px}
+  .note{background:rgba(245,197,66,.07);border:1px solid rgba(245,197,66,.3);color:#fde68a;border-radius:11px;padding:10px;font-size:13px;margin-top:18px}
+  #studentBox,#adminBox{width:100%;max-width:800px}
+  
 input,textarea{width:90%;padding:12px;margin:8px;border-radius:10px;border:none}
 button{padding:12px 25px;background:#f5c518;color:#000;border:none;border-radius:10px;font-weight:bold;cursor:pointer}
 .card{background:#222;padding:20px;border-radius:15px;margin:15px 0;text-align:right}
@@ -13,15 +28,20 @@ button{padding:12px 25px;background:#f5c518;color:#000;border:none;border-radius
 </style>
 </head>
 <body>
-<h1>🎭 أكاديمية عمر</h1>
 <div id="authBox">
-<h3>تسجيل دخول الطالب</h3>
+<div class="logo">🎓</div>
+  <h1>أكاديمية <span class="gold">عمر</span></h1>
+<p class="subtitle">بوابتك إلى التعلم التفاعلي</p>
+<label>البريد الإلكتروني</label>
 <input id="email" placeholder="الإيميل">
+  <label>كلمة المرور</label>
 <input id="password" type="password" placeholder="كلمة السر">
-<br><button onclick="login()">دخول</button>
-<button onclick="register()">تسجيل جديد</button>
-<button onclick="resetPassword()">نسيت كلمة المرور؟</button>
+<button class="mainBtn" onclick="login()">دخول</button>
+<button class="linkBtn" onclick="resetPassword()">نسيت كلمة المرور؟</button>
 <p id="msg"></p>
+<div class="toggle">ليس لديك حساب؟ <button class="linkBtn" onclick="register()">إنشاء حساب جديد</button>
+  <div class="note">الدخول متاح للطلاب المسجّلين من إدارة الأكاديمية فقط</div>
+</div>
 </div>
 <div id="studentBox" class="hidden">
 <h2>أهلاً فيك 👋</h2>
