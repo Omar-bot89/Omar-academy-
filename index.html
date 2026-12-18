@@ -34,7 +34,7 @@ button{padding:12px 25px;background:#f5c518;color:#000;border:none;border-radius
   #courseWrap{position:relative}
   #courseContent{user-select:none;-webkit-user-select:none}
   #watermark{position:absolute;inset:0;overflow:hidden;pointer-events:none;z-index:5}
-  #watermark span{position:absolute;transform:rotate(-30deg);color:#0f172a;opacity:.1;font-size:20px;font-weight:bold;white-space:nowrap}
+  #watermark span{position:absolute;transform-origin:0 50%;color:#0f172a;opacity:.22;font-size:13px;font-weight:bold;white-space:nowrap;letter-spacing:1px}
   
 .hidden{display:none}
 </style>
@@ -191,7 +191,9 @@ const docs=await restList("courses","title");
     }
     const wm=document.getElementById("watermark"); wm.innerHTML="";
     const em=(auth.currentUser&&auth.currentUser.email)||"";
-    for(let r=0;r<6;r++){for(let k=0;k<3;k++){const s=document.createElement("span");s.innerText=em;s.style.top=(r*18+4)+"%";s.style.left=(k*38-5)+"%";wm.appendChild(s);}}
+    const wsp=(tp,lf,rt)=>{const s=document.createElement("span");s.innerText=em;s.style.top=tp;s.style.left=lf;s.style.transform="rotate("+rt+"deg)";wm.appendChild(s);};
+      for(let k=0;k<4;k++){wsp("1.5%",(k*26-3)+"%",0);wsp("94.5%",(k*26-3)+"%",0);}
+      for(let r=0;r<5;r++){wsp((r*20+8)+"%","1.2%",-90);wsp((r*20+8)+"%","97.5%",-90);}
     }catch(e){box.innerHTML="<p>حدث خطأ أثناء تحميل الدورة: "+e.message+"</p>";}
   }
   window.closeCourse=()=>{
