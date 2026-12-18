@@ -145,7 +145,8 @@ window.addCourse = async () => {
     }catch(e){msg.innerText=e.message;}
   }
 async function loadCourses(){
-  const snap = await getDocs(collection(db,"courses"));
+  try{
+    const snap = await getDocs(collection(db,"courses"));
   let html=""; let adminHtml=""; window._courses={};
   snap.forEach(d=>{
     const c=d.data();
@@ -155,6 +156,11 @@ async function loadCourses(){
   });
   document.getElementById("courses").innerHTML=html||"لا يوجد دورات بعد";
   document.getElementById("adminCourses").innerHTML=adminHtml;
+  }catch(e){
+    document.getElementById("courses").innerHTML="حدث خطأ أثناء تحميل الدورات: "+e.message;
+    document.getElementById("adminCourses").innerHTML="حدث خطأ أثناء تحميل الدورات: "+e.message;
+    if(!window._lcRetry){window._lcRetry=1;setTimeout(loadCourses,3000);}
+  }
 }
   function linkify(h){return h.split(/(<[^>]+>)/g).map(p=>p.startsWith("<")?p:p.replace(/(https?:\/\/[^\s<>"']+)/g,'<a href="$1" target="_blank" rel="noopener">اضغط هنا</a>')).join("");}
   window.openCourse=(id)=>{
@@ -184,10 +190,13 @@ async function loadCourses(){
   document.getElementById("courseView").addEventListener("contextmenu",e=>e.preventDefault());
 window.delCourse = async (id) => { await deleteDoc(doc(db,"courses",id)); loadCourses(); }
 async function loadStudents(){
+  try{
   const snap = await getDocs(collection(db,"students"));
   let h="";
   snap.forEach(d=>{ h+=`<div class="card">${d.data().email} <button onclick="delStudent('${d.id}')">حذف الطالب</button></div>` });
-  document.getElementById("studentsList").innerHTML=h||"لا يوجد طلاب";
+    document.getElementById("studentsList").innerHTML=h||"لا يوجد طلاب";
+  }catch(e){document.getElementById("studentsList").innerHTML="حدث خطأ أثناء تحميل الطلاب: "+e.message;}
+  
 }
 window.delStudent = async (id) => { await deleteDoc(doc(db,"students",id)); loadStudents(); }
 window.resetPassword=async()=>{
@@ -207,10 +216,12 @@ const emailValue=document.getElementById("email").value.trim();
     }catch(e){document.getElementById("inviteMsg").innerText=e.message;}
   }
     async function loadInvites(){
+      try{
       const snap=await getDocs(collection(db,"invites"));
       let h="";
       snap.forEach(d=>{h+='<div class="card">'+d.data().email+' <button onclick="delInvite(\''+d.id+'\')">حذف</button></div>';});
       document.getElementById("invitesList").innerHTML=h||"لا يوجد طلاب مسموح لهم بعد";
+      }catch(e){document.getElementById("invitesList").innerHTML="حدث خطأ أثناء تحميل الدعوات: "+e.message;}
     }
   window.delInvite=async(id)=>{await deleteDoc(doc(db,"invites",id));loadInvites();}
     onAuthStateChanged(auth,async (user)=>{
