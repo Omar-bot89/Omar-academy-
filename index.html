@@ -228,6 +228,7 @@ const emailValue=document.getElementById("email").value.trim();
     }catch(e){document.getElementById("inviteMsg").innerText=e.message;}
   }
     async function loadInvites(){
+      try{
       const docs=await restList("invites","email");
       let h="";
       docs.forEach(d=>{h+=`<div class="card">${sv(d,"email")} <button onclick="delInvite('${docId(d)}')">حذف</button></div>`;});
