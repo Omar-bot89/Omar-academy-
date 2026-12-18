@@ -30,7 +30,7 @@ button{padding:12px 25px;background:#f5c518;color:#000;border:none;border-radius
   .backBtn{background:none;border:1px solid rgba(245,197,66,.4);color:#f5c542;font-weight:bold;padding:10px 20px;border-radius:12px;cursor:pointer;margin-bottom:14px}
   #courseView{text-align:right}#courseViewTitle{color:#f8fafc}
   .lessonBox{background:#fff;color:#111;border-radius:14px;padding:18px;overflow-wrap:break-word}.lessonBox a{color:#b45309;font-weight:bold}
-  #courseContent iframe{width:100%;height:75vh;border:0;border-radius:14px;background:#fff}.openRow{text-align:center;margin-top:14px}
+  #courseContent iframe{width:100%;height:78vh;border:0;border-radius:14px;background:#fff}.openRow{text-align:center;margin-top:14px}
   #courseWrap{position:relative}
   #courseContent{user-select:none;-webkit-user-select:none}
   #watermark{position:absolute;inset:0;overflow:hidden;pointer-events:none;z-index:5}
@@ -72,6 +72,11 @@ button{padding:12px 25px;background:#f5c518;color:#000;border:none;border-radius
 <input id="courseTitle" placeholder="اسم الدورة">
 <textarea id="courseHtml" rows="6" placeholder="الصق كود HTML الدورة هنا"></textarea>
 <button onclick="addCourse()">حفظ الدورة</button>
+  <h3>رفع ملف اختبار HTML</h3>
+  <input id="importTitle" placeholder="عنوان الدورة (اختياري)">
+  <input id="importFile" type="file" accept=".html">
+  <button onclick="importHtml()">رفع ونشر</button>
+  <p id="importMsg"></p>
 <h3>الدورات الحالية</h3>
 <div id="adminCourses"></div>
 <h3>الطلاب المسجلين</h3>
@@ -124,6 +129,21 @@ window.addCourse = async () => {
   await addDoc(collection(db,"courses"),{title:courseTitle.value, html:courseHtml.value});
   alert("تم حفظ الدورة ✅"); loadCourses();
 }
+  window.importHtml=async ()=>{
+    const f=document.getElementById("importFile").files[0];
+    const msg=document.getElementById("importMsg");
+    if(!f){msg.innerText="اختر ملف HTML أولًا";return;}
+    if(f.size>950*1024){msg.innerText="الملف كبير جدًا (الحد 950KB)";return;}
+    try{
+      const text=await f.text();
+      if(!text.includes("<")){msg.innerText="الملف لا يبدو HTML";return;}
+      let t=document.getElementById("importTitle").value.trim();
+      if(!t){const m=text.match(/<title[^>]*>([^<]*)<\/title>/i); t=m?m[1].trim():f.name.replace(/\.html?$/i,"");}
+      await addDoc(collection(db,"courses"),{title:t,html:text});
+      msg.innerText="✅ تم رفع الدورة ونشرها";
+      loadCourses();
+    }catch(e){msg.innerText=e.message;}
+  }
 async function loadCourses(){
   const snap = await getDocs(collection(db,"courses"));
   let html=""; let adminHtml=""; window._courses={};
@@ -146,7 +166,8 @@ async function loadCourses(){
     if(/^https?:\/\/\S+$/.test(v)){
       box.innerHTML='<iframe src="'+v+'" allowfullscreen></iframe><p class="openRow"><a class="openBtn" href="'+v+'" target="_blank" rel="noopener">فتح الدورة</a></p>';
     }else{
-      box.innerHTML='<div class="lessonBox">'+linkify(v)+'</div>';
+      box.innerHTML='<iframe sandbox="allow-scripts"></iframe>';
+      box.querySelector("iframe").srcdoc=v;
     }
     const wm=document.getElementById("watermark"); wm.innerHTML="";
     const em=(auth.currentUser&&auth.currentUser.email)||"";
