@@ -92,7 +92,7 @@ button{padding:12px 25px;background:#f5c518;color:#000;border:none;border-radius
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js";
 import { getAuth, createUserWithEmailAndPassword, signInWithEmailAndPassword, signOut, onAuthStateChanged, sendPasswordResetEmail } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js";
 import { getFirestore, collection, addDoc, getDocs, getDocsFromServer, getDoc, deleteDoc, doc, setDoc } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
-import { initializeAppCheck, ReCaptchaEnterpriseProvider } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-app-check.js";
+import { initializeAppCheck, ReCaptchaEnterpriseProvider, getToken } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-app-check.js";
 
 const firebaseConfig = {
   apiKey: "AIzaSyDPYkjQ0PxgFIJkUUnmypCPx4ELK_JCpX8",
@@ -127,7 +127,8 @@ window.login = async () => {
 window.logout = async () => { await signOut(auth); location.reload(); }
 window.addCourse = async () => {
   await addDoc(collection(db,"courses"),{title:courseTitle.value, html:courseHtml.value});
-  alert("تم حفظ الدورة ✅"); loadCourses();
+  alert("تم حفظ الدورة ✅");
+    loadCourses();
 }
   window.importHtml=async ()=>{
     const f=document.getElementById("importFile").files[0];
@@ -144,18 +145,22 @@ window.addCourse = async () => {
       loadCourses();
     }catch(e){msg.innerText=e.message;}
   }
+  const FSREST="https://firestore.googleapis.com/v1/projects/courses-by-omar/databases/(default)/documents";
+  async function fsHeaders(){const idt=await auth.currentUser.getIdToken();const act=await getToken(appCheck);return {Authorization:"Bearer "+idt,"X-Firebase-AppCheck":act.token};}
+  async function restList(col,mask){const h=await fsHeaders();let out=[];let pt="";
+                                    do{const r=await fetch(FSREST+"/"+col+"?pageSize=100&mask.fieldPaths="+mask+(pt?"&pageToken="+encodeURIComponent(pt):""),{headers:h});const j=await r.json();if(j.error)throw new Error(j.error.message||("HTTP "+r.status));(j.documents||[]).forEach(d=>out.push(d));pt=j.nextPageToken||"";}while(pt);return out;}
+  async function restGet(col,id){const h=await fsHeaders();const r=await fetch(FSREST+"/"+col+"/"+encodeURIComponent(id),{headers:h});const j=await r.json();if(j.error)throw new Error(j.error.message||("HTTP "+r.status));return j;}
+  function sv(d,f){return d&&d.fields&&d.fields[f]?(d.fields[f].stringValue||""):"";}
+  function docId(d){return d.name.split("/").pop();}
 async function loadCourses(){
   try{
-    
-  const snap = await getDocsFromServer(collection(db,"courses"));
-    let dg="size:"+snap.size;try{const g=await getDoc(doc(db,"courses","gTqL5vegK36Hc4fvJkDs"));dg+=" get:"+(g.exists()?1:0);}catch(e2){dg+=" getErr:"+e2.code;}
-    let html=""; let adminHtml=""; window._courses={};
-    html="<p>"+dg+"</p>";
-  snap.forEach(d=>{
-    const c=d.data();
-    window._courses[d.id]=c;
-    html+=`<div class="card courseCard" onclick="openCourse('${d.id}')"><h3>${c.title}</h3><p class="openHint">افتح الدورة</p></div>`;
-    adminHtml+=`<div class="card"><b>${c.title}</b> <button onclick="delCourse('${d.id}')">حذف</button></div>`;
+const docs=await restList("courses","title");
+    let html="";let adminHtml="";window._courses=window._courses||{};
+    docs.forEach(d=>{
+      const id=docId(d);const t=sv(d,"title");
+      window._courses[id]=window._courses[id]||{};window._courses[id].title=t;
+      html+=`<div class="card courseCard" onclick="openCourse('${id}')"><h3>${t}</h3><p class="openHint">افتح الدورة</p></div>`;
+      adminHtml+=`<div class="card"><b>${t}</b> <button onclick="delCourse('${id}')">حذف</button></div>`;
   });
   document.getElementById("courses").innerHTML=html||"لا يوجد دورات بعد";
   document.getElementById("adminCourses").innerHTML=adminHtml;
@@ -166,12 +171,18 @@ async function loadCourses(){
   }
 }
   function linkify(h){return h.split(/(<[^>]+>)/g).map(p=>p.startsWith("<")?p:p.replace(/(https?:\/\/[^\s<>"']+)/g,'<a href="$1" target="_blank" rel="noopener">اضغط هنا</a>')).join("");}
-  window.openCourse=(id)=>{
-    const c=window._courses[id]; if(!c) return;
-    document.getElementById("courseViewTitle").innerText=c.title;
-    let v=(c.html||"").trim();
-    if(v.startsWith("/")&&v.slice(1).startsWith("http")) v=v.slice(1);
+  window.openCourse=async(id)=>{
+    let c=window._courses[id]||{};
+    document.getElementById("courseViewTitle").innerText=c.title||"";
+    document.getElementById("courses").classList.add("hidden");
+    document.getElementById("courseView").classList.remove("hidden");
+    window.scrollTo(0,0);
     const box=document.getElementById("courseContent");
+    box.innerHTML="<p>جاري تحميل الدورة...</p>";
+    try{
+      if(c.html==null){const d=await restGet("courses",id);c={title:sv(d,"title"),html:sv(d,"html")};window._courses[id]=c;document.getElementById("courseViewTitle").innerText=c.title;}
+      let v=(c.html||"").trim();
+      if(v.startsWith("/")&&v.slice(1).startsWith("http"))v=v.slice(1);
     if(/^https?:\/\/\S+$/.test(v)){
       box.innerHTML='<iframe src="'+v+'" allowfullscreen></iframe><p class="openRow"><a class="openBtn" href="'+v+'" target="_blank" rel="noopener">فتح الدورة</a></p>';
     }else{
@@ -181,9 +192,7 @@ async function loadCourses(){
     const wm=document.getElementById("watermark"); wm.innerHTML="";
     const em=(auth.currentUser&&auth.currentUser.email)||"";
     for(let r=0;r<6;r++){for(let k=0;k<3;k++){const s=document.createElement("span");s.innerText=em;s.style.top=(r*18+4)+"%";s.style.left=(k*38-5)+"%";wm.appendChild(s);}}
-    document.getElementById("courses").classList.add("hidden");
-    document.getElementById("courseView").classList.remove("hidden");
-    window.scrollTo(0,0);
+    }catch(e){box.innerHTML="<p>حدث خطأ أثناء تحميل الدورة: "+e.message+"</p>";}
   }
   window.closeCourse=()=>{
     document.getElementById("courseContent").innerHTML=""; document.getElementById("watermark").innerHTML="";
@@ -194,9 +203,9 @@ async function loadCourses(){
 window.delCourse = async (id) => { await deleteDoc(doc(db,"courses",id)); loadCourses(); }
 async function loadStudents(){
   try{
-  const snap=await getDocsFromServer(collection(db,"students"));
-  let h="";
-  snap.forEach(d=>{ h+=`<div class="card">${d.data().email} <button onclick="delStudent('${d.id}')">حذف الطالب</button></div>` });
+  const docs=await restList("students","email");
+    let h="";
+    docs.forEach(d=>{h+=`<div class="card">${sv(d,"email")} <button onclick="delStudent('${docId(d)}')">حذف الطالب</button></div>`;});
     document.getElementById("studentsList").innerHTML=h||"لا يوجد طلاب";
   }catch(e){document.getElementById("studentsList").innerHTML="حدث خطأ أثناء تحميل الطلاب: "+e.message;}
   
@@ -219,10 +228,9 @@ const emailValue=document.getElementById("email").value.trim();
     }catch(e){document.getElementById("inviteMsg").innerText=e.message;}
   }
     async function loadInvites(){
-      try{
-      const snap=await getDocsFromServer(collection(db,"invites"));
+      const docs=await restList("invites","email");
       let h="";
-      snap.forEach(d=>{h+='<div class="card">'+d.data().email+' <button onclick="delInvite(\''+d.id+'\')">حذف</button></div>';});
+      docs.forEach(d=>{h+=`<div class="card">${sv(d,"email")} <button onclick="delInvite('${docId(d)}')">حذف</button></div>`;});
       document.getElementById("invitesList").innerHTML=h||"لا يوجد طلاب مسموح لهم بعد";
       }catch(e){document.getElementById("invitesList").innerHTML="حدث خطأ أثناء تحميل الدعوات: "+e.message;}
     }
