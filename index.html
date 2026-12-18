@@ -23,7 +23,15 @@
   
 input,textarea{width:90%;padding:12px;margin:8px;border-radius:10px;border:none}
 button{padding:12px 25px;background:#f5c518;color:#000;border:none;border-radius:10px;font-weight:bold;cursor:pointer}
-.card{background:#222;padding:20px;border-radius:15px;margin:15px 0;text-align:right}
+.card{background:rgba(15,23,42,.85);border:1px solid rgba(245,197,66,.25);padding:20px;border-radius:15px;margin:15px 0;text-align:right;color:#e2e8f0}
+  .courseCard{cursor:pointer}.courseCard h3{color:#f8fafc;margin:0 0 10px}
+  .openHint{color:#f5c542;font-weight:bold;margin:0}
+  .openBtn{display:inline-block;background:linear-gradient(135deg,#f5c542,#d97706);color:#1c1206;font-weight:bold;padding:12px 22px;border-radius:12px;text-decoration:none}
+  .backBtn{background:none;border:1px solid rgba(245,197,66,.4);color:#f5c542;font-weight:bold;padding:10px 20px;border-radius:12px;cursor:pointer;margin-bottom:14px}
+  #courseView{text-align:right}#courseViewTitle{color:#f8fafc}
+  .lessonBox{background:#fff;color:#111;border-radius:14px;padding:18px;overflow-wrap:break-word}.lessonBox a{color:#b45309;font-weight:bold}
+  #courseContent iframe{width:100%;height:75vh;border:0;border-radius:14px;background:#fff}.openRow{text-align:center;margin-top:14px}
+  
 .hidden{display:none}
 </style>
 </head>
@@ -46,6 +54,12 @@ button{padding:12px 25px;background:#f5c518;color:#000;border:none;border-radius
 <div id="studentBox" class="hidden">
 <h2>أهلاً فيك 👋</h2>
 <div id="courses"></div>
+  <div id="courseView" class="hidden">
+    <button class="backBtn" onclick="closeCourse()">رجوع</button>
+      <h2 id="courseViewTitle"></h2>
+        <div id="courseContent"></div>
+  </div>
+          
 <button onclick="logout()">خروج</button>
 </div>
 <div id="adminBox" class="hidden">
@@ -108,15 +122,37 @@ window.addCourse = async () => {
 }
 async function loadCourses(){
   const snap = await getDocs(collection(db,"courses"));
-  let html=""; let adminHtml="";
+  let html=""; let adminHtml=""; window._courses={};
   snap.forEach(d=>{
     const c=d.data();
-    html+=`<div class="card"><h3>${c.title}</h3><div>${c.html}</div></div>`;
+    window._courses[d.id]=c;
+    html+=`<div class="card courseCard" onclick="openCourse('${d.id}')"><h3>${c.title}</h3><p class="openHint">افتح الدورة</p></div>`;
     adminHtml+=`<div class="card"><b>${c.title}</b> <button onclick="delCourse('${d.id}')">حذف</button></div>`;
   });
   document.getElementById("courses").innerHTML=html||"لا يوجد دورات بعد";
   document.getElementById("adminCourses").innerHTML=adminHtml;
 }
+  function linkify(h){return h.split(/(<[^>]+>)/g).map(p=>p.startsWith("<")?p:p.replace(/(https?:\/\/[^\s<>"']+)/g,'<a href="$1" target="_blank" rel="noopener">اضغط هنا</a>')).join("");}
+  window.openCourse=(id)=>{
+    const c=window._courses[id]; if(!c) return;
+    document.getElementById("courseViewTitle").innerText=c.title;
+    let v=(c.html||"").trim();
+    if(v.startsWith("/")&&v.slice(1).startsWith("http")) v=v.slice(1);
+    const box=document.getElementById("courseContent");
+    if(/^https?:\/\/\S+$/.test(v)){
+      box.innerHTML='<iframe src="'+v+'" allowfullscreen></iframe><p class="openRow"><a class="openBtn" href="'+v+'" target="_blank" rel="noopener">فتح الدورة</a></p>';
+    }else{
+      box.innerHTML='<div class="lessonBox">'+linkify(v)+'</div>';
+    }
+    document.getElementById("courses").classList.add("hidden");
+    document.getElementById("courseView").classList.remove("hidden");
+    window.scrollTo(0,0);
+  }
+  window.closeCourse=()=>{
+    document.getElementById("courseContent").innerHTML="";
+    document.getElementById("courseView").classList.add("hidden");
+    document.getElementById("courses").classList.remove("hidden");
+  }
 window.delCourse = async (id) => { await deleteDoc(doc(db,"courses",id)); loadCourses(); }
 async function loadStudents(){
   const snap = await getDocs(collection(db,"students"));
