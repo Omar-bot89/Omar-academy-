@@ -6,7 +6,7 @@
 <title>أكاديمية عمر</title>
 <style>
 *{box-sizing:border-box}
-  body{font-family:'Segoe UI',Tahoma,Arial,sans-serif;background:radial-gradient(1000px 600px at 50% -10%,#1e293b,#020617 70%);color:#e2e8f0;text-align:center;padding:20px;margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center}
+  body{font-family:'Segoe UI',Tahoma,Arial,sans-serif;background:radial-gradient(1000px 600px at 50% -10%,#1e293b,#020617 70%);color:#e2e8f0;text-align:center;padding:10px;margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center}
   #authBox{background:rgba(15,23,42,.85);border:1px solid rgba(245,197,66,.25);border-radius:22px;padding:42px 36px;max-width:420px;width:100%;box-shadow:0 30px 70px rgba(0,0,0,.55)}
   .logo{width:76px;height:76px;border:2px solid #f5c542;background:rgba(245,197,66,.08);border-radius:50%;display:flex;align-items:center;justify-content:center;margin:0 auto 18px;font-size:34px}
   #authBox h1{font-size:28px;color:#f8fafc;margin:0 0 8px}.gold{color:#f5c542}
@@ -19,7 +19,7 @@
   #msg{color:#fca5a5;font-size:14px;min-height:20px;margin:14px 0 0}
   .toggle{border-top:1px solid #1e293b;margin-top:20px;padding-top:16px;color:#94a3b8;font-size:14px}
   .note{background:rgba(245,197,66,.07);border:1px solid rgba(245,197,66,.3);color:#fde68a;border-radius:11px;padding:10px;font-size:13px;margin-top:18px}
-  #studentBox,#adminBox{width:100%;max-width:800px}
+  #studentBox,#adminBox{width:100%;max-width:1400px}
   
 input,textarea{width:90%;padding:12px;margin:8px;border-radius:10px;border:none}
 button{padding:12px 25px;background:#f5c518;color:#000;border:none;border-radius:10px;font-weight:bold;cursor:pointer}
@@ -27,11 +27,11 @@ button{padding:12px 25px;background:#f5c518;color:#000;border:none;border-radius
   .courseCard{cursor:pointer}.courseCard h3{color:#f8fafc;margin:0 0 10px}
   .openHint{color:#f5c542;font-weight:bold;margin:0}
   .openBtn{display:inline-block;background:linear-gradient(135deg,#f5c542,#d97706);color:#1c1206;font-weight:bold;padding:12px 22px;border-radius:12px;text-decoration:none}
-  .backBtn{background:none;border:1px solid rgba(245,197,66,.4);color:#f5c542;font-weight:bold;padding:10px 20px;border-radius:12px;cursor:pointer;margin-bottom:14px}
-  #courseView{text-align:right}#courseViewTitle{color:#f8fafc}
+  .backBtn{background:none;border:1px solid rgba(245,197,66,.4);color:#f5c542;font-weight:bold;padding:6px 20px;border-radius:12px;cursor:pointer;margin-bottom:6px}
+  #courseView{text-align:right}#courseViewTitle{color:#f8fafc;margin:2px 0 8px;font-size:20px}
   .lessonBox{background:#fff;color:#111;border-radius:14px;padding:18px;overflow-wrap:break-word}.lessonBox a{color:#b45309;font-weight:bold}
-  #courseContent iframe{width:100%;height:78vh;border:0;border-radius:14px;background:#fff}.openRow{text-align:center;margin-top:14px}
-  #courseWrap{position:relative;padding:28px;background:#0b1220;border:1px solid rgba(245,197,66,.25);border-radius:16px}
+  #courseContent iframe{width:100%;height:92vh;border:0;border-radius:14px;background:#fff}.openRow{text-align:center;margin-top:14px}
+  #courseWrap{position:relative;padding:18px;background:#0b1220;border:1px solid rgba(245,197,66,.25);border-radius:16px}
   #courseContent{user-select:none;-webkit-user-select:none}
   #watermark{position:absolute;inset:0;overflow:hidden;pointer-events:none;z-index:5}
   #watermark span{position:absolute;transform-origin:0 50%;color:#f5c542;opacity:.55;font-size:12px;font-weight:bold;white-space:nowrap;letter-spacing:1px}
@@ -191,9 +191,9 @@ const docs=await restList("courses","title");
     }
     const wm=document.getElementById("watermark"); wm.innerHTML="";
     const em=(auth.currentUser&&auth.currentUser.email)||"";
-    const wsp=(tp,lf,rt)=>{const s=document.createElement("span");s.innerText=em;s.style.top=tp;s.style.left=lf;s.style.transform="rotate("+rt+"deg)";wm.appendChild(s);};
-      for(let k=0;k<3;k++){wsp("6px",(k*33+1)+"%",0);wsp("calc(100% - 22px)",(k*33+1)+"%",0);}
-      for(let r=0;r<3;r++){wsp((r*31+32)+"%","6px",-90);wsp((r*31+32)+"%","calc(100% - 20px)",-90);}
+    const wsp=(tp,lf,tr,fs,op,col)=>{const s=document.createElement("span");s.innerText=em;s.style.top=tp;s.style.left=lf;s.style.transform=tr;s.style.transformOrigin="50% 50%";if(fs)s.style.fontSize=fs;if(op)s.style.opacity=op;if(col)s.style.color=col;wm.appendChild(s);};
+      wsp("2px","50%","translateX(-50%)");wsp("calc(100% - 16px)","50%","translateX(-50%)");
+      wsp("50%","9px","translate(-50%,-50%) rotate(-90deg)");wsp("50%","calc(100% - 9px)","translate(-50%,-50%) rotate(-90deg)");wsp("50%","50%","translate(-50%,-50%) rotate(-30deg)","13px",".16","#334155");
     }catch(e){box.innerHTML="<p>حدث خطأ أثناء تحميل الدورة: "+e.message+"</p>";}
   }
   window.closeCourse=()=>{
