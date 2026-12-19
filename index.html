@@ -36,7 +36,7 @@ button{padding:12px 25px;background:#f5c518;color:#000;border:none;border-radius
   #watermark{position:absolute;inset:0;overflow:hidden;pointer-events:none;z-index:5}
   #watermark span{position:absolute;transform-origin:0 50%;color:#f5c542;opacity:.55;font-size:12px;font-weight:bold;white-space:nowrap;letter-spacing:1px}
   
-.hidden{display:none}
+.hidden{display:none}select{width:90%;padding:12px;margin:8px;border-radius:10px;background:#0b1220;color:#f1f5f9;border:1.5px solid #334155}.chk{display:inline-block;margin:4px 8px;color:#e2e8f0}
 </style>
 </head>
 <body>
@@ -79,10 +79,10 @@ button{padding:12px 25px;background:#f5c518;color:#000;border:none;border-radius
   <p id="importMsg"></p>
 <h3>الدورات الحالية</h3>
 <div id="adminCourses"></div>
-<h3>الطلاب المسجلين</h3>
+<h3>مجموعات الطلاب</h3><input id="groupName" placeholder="اسم المجموعة"><div id="groupCourseChecks"></div><button onclick="addGroup()">إنشاء مجموعة</button><p id="groupMsg"></p><div id="groupsList"></div><h3>الطلاب المسجلين</h3>
 <div id="studentsList"></div>
 <h3>الطلاب المسموح لهم</h3>
-<input id="inviteEmail" placeholder="إيميل الطالب">
+<input id="inviteEmail" placeholder="إيميل الطالب"><select id="inviteGroup"></select>
 <button onclick="addInvite()">السماح بالدخول</button>
 <p id="inviteMsg"></p>
 <div id="invitesList"></div>
@@ -91,7 +91,7 @@ button{padding:12px 25px;background:#f5c518;color:#000;border:none;border-radius
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js";
 import { getAuth, createUserWithEmailAndPassword, signInWithEmailAndPassword, signOut, onAuthStateChanged, sendPasswordResetEmail } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js";
-import { getFirestore, collection, addDoc, getDocs, getDocsFromServer, getDoc, deleteDoc, doc, setDoc } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
+import { getFirestore, collection, addDoc, getDocs, getDocsFromServer, getDoc, deleteDoc, doc, setDoc, updateDoc } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
 import { initializeAppCheck, ReCaptchaEnterpriseProvider, getToken } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-app-check.js";
 
 const firebaseConfig = {
@@ -152,9 +152,7 @@ window.addCourse = async () => {
   async function restGet(col,id){const h=await fsHeaders();const r=await fetch(FSREST+"/"+col+"/"+encodeURIComponent(id),{headers:h});const j=await r.json();if(j.error)throw new Error(j.error.message||("HTTP "+r.status));return j;}
   function sv(d,f){return d&&d.fields&&d.fields[f]?(d.fields[f].stringValue||""):"";}
   function docId(d){return d.name.split("/").pop();}
-async function loadCourses(){
-  try{
-const docs=await restList("courses","title");
+async function loadCourses(){try{window._courses=window._courses||{};if(!window._isAdmin&&Array.isArray(window._myCourseIds)){let html="";for(const id of window._myCourseIds){try{const d=await restGet("courses",id);const t=sv(d,"title");window._courses[id]={title:t,html:sv(d,"html")};html+=`<div class="card courseCard" onclick="openCourse('${id}')"><h3>${t}</h3><p class="openHint">افتح الدورة</p></div>`;}catch(e){}}document.getElementById("courses").innerHTML=html||"لا توجد دورات متاحة لحسابك بعد";return;}const docs=await restList("courses","title");
     let html="";let adminHtml="";window._courses=window._courses||{};
     docs.forEach(d=>{
       const id=docId(d);const t=sv(d,"title");
@@ -163,7 +161,7 @@ const docs=await restList("courses","title");
       adminHtml+=`<div class="card"><b>${t}</b> <button onclick="delCourse('${id}')">حذف</button></div>`;
   });
   document.getElementById("courses").innerHTML=html||"لا يوجد دورات بعد";
-  document.getElementById("adminCourses").innerHTML=adminHtml;
+  document.getElementById("adminCourses").innerHTML=adminHtml;if(window._isAdmin&&window.renderGroupChecks)renderGroupChecks();
   }catch(e){
     document.getElementById("courses").innerHTML="حدث خطأ أثناء تحميل الدورات: "+e.message;
     document.getElementById("adminCourses").innerHTML="حدث خطأ أثناء تحميل الدورات: "+e.message;
@@ -214,9 +212,9 @@ const docs=await restList("courses","title");
 window.delCourse = async (id) => { await deleteDoc(doc(db,"courses",id)); loadCourses(); }
 async function loadStudents(){
   try{
-  const docs=await restList("students","email");
+  const snap=await getDocs(collection(db,"students"));const docs=snap.docs;
     let h="";
-    docs.forEach(d=>{h+=`<div class="card">${sv(d,"email")} <button onclick="delStudent('${docId(d)}')">حذف الطالب</button></div>`;});
+    docs.forEach(d=>{const sd=d.data();h+=`<div class="card">${sd.email} — المجموعة: ${groupName(sd.groupId||"")} <button onclick="delStudent('${d.id}')">حذف الطالب</button></div>`;});
     document.getElementById("studentsList").innerHTML=h||"لا يوجد طلاب";
   }catch(e){document.getElementById("studentsList").innerHTML="حدث خطأ أثناء تحميل الطلاب: "+e.message;}
   
@@ -232,7 +230,7 @@ const emailValue=document.getElementById("email").value.trim();
     const email=document.getElementById("inviteEmail").value.trim().toLowerCase();
     if(!email.includes("@")||!email.includes(".")){document.getElementById("inviteMsg").innerText="أدخل إيميلًا صحيحًا";return;}
     try{
-      await setDoc(doc(db,"invites",email),{email:email,added:new Date().toLocaleString()});
+      const gid=document.getElementById("inviteGroup").value;const g=window._groups[gid];await setDoc(doc(db,"invites",email),{email:email,added:new Date().toLocaleString(),groupId:gid,courseIds:g?(g.courseIds||[]):[]});
       document.getElementById("inviteEmail").value="";
       document.getElementById("inviteMsg").innerText="✅ تمت إضافة الطالب إلى المسموح لهم";
       loadInvites();
@@ -240,19 +238,19 @@ const emailValue=document.getElementById("email").value.trim();
   }
     async function loadInvites(){
       try{
-      const docs=await restList("invites","email");
+      const snap=await getDocs(collection(db,"invites"));const docs=snap.docs.map(d=>({id:d.id,data:d.data()}));
       let h="";
-      docs.forEach(d=>{h+=`<div class="card">${sv(d,"email")} <button onclick="delInvite('${docId(d)}')">حذف</button></div>`;});
+      docs.forEach(d=>{const gid=d.data.groupId||"";let opts="";Object.keys(window._groups||{}).forEach(g=>{opts+=`<option value="${g}" ${g===gid?"selected":""}>${window._groups[g].name}</option>`;});h+=`<div class="card">${d.data.email} — المجموعة: ${groupName(gid)} <select onchange="setInviteGroup('${d.id}',this.value)">${opts}</select> <button onclick="delInvite('${d.id}')">حذف</button></div>`;});
       document.getElementById("invitesList").innerHTML=h||"لا يوجد طلاب مسموح لهم بعد";
       }catch(e){document.getElementById("invitesList").innerHTML="حدث خطأ أثناء تحميل الدعوات: "+e.message;}
     }
-  window.delInvite=async(id)=>{await deleteDoc(doc(db,"invites",id));loadInvites();}
+  window.delInvite=async(id)=>{await deleteDoc(doc(db,"invites",id));loadInvites();}window._groups={};function groupName(gid){return (window._groups[gid]&&window._groups[gid].name)||"بدون مجموعة";}window.renderGroupChecks=function(){const box=document.getElementById("groupCourseChecks");if(!box)return;let h="";Object.keys(window._courses||{}).forEach(id=>{h+=`<label class="chk"><input type="checkbox" class="newGroupCourse" value="${id}"> ${window._courses[id].title||id}</label>`;});box.innerHTML=h||"لا توجد دورات";};async function loadGroups(){try{const snap=await getDocs(collection(db,"groups"));window._groups={};let h="";snap.forEach(d=>{const g=d.data();window._groups[d.id]=g;let checks="";Object.keys(window._courses||{}).forEach(cid=>{checks+=`<label class="chk"><input type="checkbox" class="gc_${d.id}" value="${cid}" ${(g.courseIds||[]).includes(cid)?"checked":""}> ${window._courses[cid].title||cid}</label>`;});h+=`<div class="card"><b>${g.name}</b><div>${checks}</div><button onclick="saveGroupCourses('${d.id}')">حفظ دورات المجموعة</button> <button onclick="delGroup('${d.id}')">حذف المجموعة</button></div>`;});document.getElementById("groupsList").innerHTML=h||"لا توجد مجموعات بعد";const sel=document.getElementById("inviteGroup");if(sel){let o="";Object.keys(window._groups).forEach(gid=>{o+=`<option value="${gid}">${window._groups[gid].name}</option>`;});sel.innerHTML=o;}renderGroupChecks();}catch(e){document.getElementById("groupsList").innerHTML="حدث خطأ أثناء تحميل المجموعات: "+e.message;}}window.addGroup=async()=>{const name=document.getElementById("groupName").value.trim();const msg=document.getElementById("groupMsg");if(!name){msg.innerText="أدخل اسم المجموعة";return;}const ids=[...document.querySelectorAll(".newGroupCourse:checked")].map(x=>x.value);try{await addDoc(collection(db,"groups"),{name:name,courseIds:ids,created:new Date().toLocaleString()});document.getElementById("groupName").value="";msg.innerText="✅ تم إنشاء المجموعة";loadGroups();}catch(e){msg.innerText=e.message;}}window.saveGroupCourses=async(gid)=>{const ids=[...document.querySelectorAll(".gc_"+gid+":checked")].map(x=>x.value);const msg=document.getElementById("groupMsg");try{await updateDoc(doc(db,"groups",gid),{courseIds:ids});const inv=await getDocs(collection(db,"invites"));for(const d of inv.docs){if(d.data().groupId===gid)await updateDoc(doc(db,"invites",d.id),{courseIds:ids});}const stu=await getDocs(collection(db,"students"));for(const d of stu.docs){if(d.data().groupId===gid)await updateDoc(doc(db,"students",d.id),{courseIds:ids});}msg.innerText="✅ تم تحديث دورات المجموعة ونشرها على الطلاب";loadGroups();loadInvites();loadStudents();}catch(e){msg.innerText=e.message;}}window.delGroup=async(gid)=>{const msg=document.getElementById("groupMsg");try{const inv=await getDocs(collection(db,"invites"));const stu=await getDocs(collection(db,"students"));const inUse=inv.docs.some(d=>d.data().groupId===gid)||stu.docs.some(d=>d.data().groupId===gid);if(inUse){msg.innerText="لا يمكن حذف مجموعة مستخدمة من طلاب أو دعوات؛ انقلهم أولًا إلى مجموعة أخرى";return;}await deleteDoc(doc(db,"groups",gid));msg.innerText="✅ تم حذف المجموعة";loadGroups();}catch(e){msg.innerText=e.message;}}window.setInviteGroup=async(email,gid)=>{try{const g=window._groups[gid];const ids=g?(g.courseIds||[]):[];await updateDoc(doc(db,"invites",email),{groupId:gid,courseIds:ids});const stu=await getDocs(collection(db,"students"));for(const d of stu.docs){if((d.data().email||"").toLowerCase()===email)await updateDoc(doc(db,"students",d.id),{groupId:gid,courseIds:ids});}loadInvites();loadStudents();}catch(e){document.getElementById("inviteMsg").innerText=e.message;}}
     onAuthStateChanged(auth,async (user)=>{
   if(!user) return;
   document.getElementById("authBox").classList.add("hidden");
 
   if(user.email===ADMIN_EMAIL){
-    document.getElementById("adminBox").classList.remove("hidden");
+    document.getElementById("adminBox").classList.remove("hidden");window._isAdmin=true;await loadCourses();await loadGroups();
     loadStudents();
     loadCourses();
     loadInvites();
@@ -260,9 +258,9 @@ const emailValue=document.getElementById("email").value.trim();
     const studentRef=doc(db,"students",user.uid);
     let snap=null;
     try{snap=await getDoc(studentRef);}catch(e){}
-    if(!snap||!snap.exists()){
+    if(snap&&snap.exists()){const sd=snap.data();window._myCourseIds=Array.isArray(sd.courseIds)?sd.courseIds:null;}if(!snap||!snap.exists()){
       try{
-        await setDoc(studentRef,{email:user.email,created:new Date().toLocaleString()});
+        const sdata={email:user.email,created:new Date().toLocaleString()};try{const inv=await getDoc(doc(db,"invites",user.email.toLowerCase()));if(inv.exists()){const iv=inv.data();if(Array.isArray(iv.courseIds)){sdata.groupId=iv.groupId||"";sdata.courseIds=iv.courseIds;}}}catch(e){}await setDoc(studentRef,sdata);window._myCourseIds=Array.isArray(sdata.courseIds)?sdata.courseIds:null;
       }catch(e){
         document.getElementById("authBox").classList.remove("hidden");
         document.getElementById("msg").innerText="هذا البريد غير مسجل في قائمة الطلاب المسموح لهم. تواصل مع إدارة الأكاديمية للسماح لك بالدخول.";
