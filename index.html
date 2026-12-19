@@ -151,7 +151,7 @@ window.addCourse = async () => {
   async function restGet(col,id){const h=await fsHeaders();const r=await fetch(FSREST+"/"+col+"/"+encodeURIComponent(id),{headers:h});const j=await r.json();if(j.error)throw new Error(j.error.message||("HTTP "+r.status));return j;}
   function sv(d,f){return d&&d.fields&&d.fields[f]?(d.fields[f].stringValue||""):"";}
   function docId(d){return d.name.split("/").pop();}
-async function loadCourses(){try{window._courses=window._courses||{};if(!window._isAdmin&&Array.isArray(window._myCourseIds)){let html="";for(const id of window._myCourseIds){try{const d=await restGet("courses",id);const t=sv(d,"title");window._courses[id]={title:t,html:sv(d,"html")};html+=`<div class="card courseCard" onclick="openCourse('${id}')"><h3>${t}</h3><p class="openHint">افتح الدورة</p></div>`;}catch(e){}}}document.getElementById("courses").innerHTML=html||"لا توجد دورات متاحة لحسابك بعد";return;}const docs=await restList("courses","title");
+async function loadCourses(){try{window._courses=window._courses||{};if(!window._isAdmin&&Array.isArray(window._myCourseIds)){let html="";for(const id of window._myCourseIds){try{const d=await restGet("courses",id);const t=sv(d,"title");window._courses[id]={title:t,html:sv(d,"html")};html+=`<div class="card courseCard" onclick="openCourse('${id}')"><h3>${t}</h3><p class="openHint">افتح الدورة</p></div>`;}catch(e){}}document.getElementById("courses").innerHTML=html||"لا توجد دورات متاحة لحسابك بعد";return;}const docs=await restList("courses","title");
     let html="";let adminHtml="";window._courses=window._courses||{};
     docs.forEach(d=>{
       const id=docId(d);const t=sv(d,"title");
