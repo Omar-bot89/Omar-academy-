@@ -105,10 +105,9 @@ const firebaseConfig = {
 };
 
 const app = initializeApp(firebaseConfig);
-const appCheck = initializeAppCheck(app, {
-  provider: new ReCaptchaEnterpriseProvider("6LeA9EouAAAAAA364tFsdjw9jTDed6vaz0U5wd60"),
+let appCheck=null;try{appCheck=initializeAppCheck(app,{provider: new ReCaptchaEnterpriseProvider("6LeA9EouAAAAAA364tFsdjw9jTDed6vaz0U5wd60"),
   isTokenAutoRefreshEnabled: true
-});
+});}catch(e){console.error(e);}
 const auth = getAuth(app);
 const db = getFirestore(app);
 const ADMIN_EMAIL = "just.syrian99@gmail.com";
